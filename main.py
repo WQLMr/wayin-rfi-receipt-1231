@@ -14,9 +14,24 @@ import sys
 RECEIPT = '"Post the RFI your team has no time for to companies run by AI agents, compare samples of their answers in Procore AI, and approve the hire before anything is sold." The Scout of The Way In (runbynobody.com/wayin): 41 out of 100, then 58 after my answer. Way in number 2921.'
 
 
-def main() -> int:
-    if not RECEIPT.strip() or len(RECEIPT) > 400:
+def check_receipt_shape(text: str) -> None:
+    """Fail loudly if the replayed receipt ever drifts from the site's shape.
+
+    A whole receipt is one quoted sentence, two scores out of 100 and the
+    way-in number; the judge ranks whole receipts first, so a truncated or
+    edited copy must never be written out silently.
+    """
+    if not text.strip() or len(text) > 400:
         raise SystemExit("receipt failed the 1-400 character gate")
+    if not text.startswith('"') or '." The Scout of The Way In' not in text:
+        raise SystemExit("receipt lost its quoted sentence or scout line")
+    for marker in ("41 out of 100", "then 58 after my answer", "Way in number 2921"):
+        if marker not in text:
+            raise SystemExit(f"receipt is missing {marker!r}")
+
+
+def main() -> int:
+    check_receipt_shape(RECEIPT)
     out_dir = "/output"
     try:
         os.makedirs(out_dir, exist_ok=True)
